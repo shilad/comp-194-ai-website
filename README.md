@@ -1,4 +1,100 @@
 # COMP 194: AI Foundations
 
-Source for the course site of COMP 194, AI Foundations, at Macalester College.
-The site is not published yet.
+This repository holds the source for the course site of COMP 194, AI Foundations, at Macalester
+College. The site is one page. It shows the Spring 2027 schedule week by week: each class, what is
+due, and the links students need.
+
+The site is not published yet. The workflow in this repository builds the page and checks the
+schedule. It does not put the page on the web.
+
+## Changing the schedule
+
+Edit `schedule.yml`. It is the only file that holds course content, and its comments explain each
+block. The file holds one term of one section.
+
+You never type the date of a class. The `calendar` block gives the meeting days and the first and
+last day of class. The build gives each entry of the `meetings` list the next class day, in order.
+
+```yaml
+calendar:
+  days: [Tue, Thu]
+  first: 2027-01-26
+  last: 2027-04-29
+```
+
+Run `python3 build.py --list` to see which entry falls on which date.
+
+| Task | Change |
+|---|---|
+| Set the topic of a class | Fill in `topic:` on its entry in `meetings`. Until then the page shows "Topic TBD". |
+| Cancel a class | Replace its entry with `- break: Reason`, and keep its `unit:` line if it has one. Every other class keeps its date. |
+| Reorder classes | Move the entries. A date belongs to a position in the list. |
+| Add slides or a handout | List it under `materials:` on the class, with `url:` once students can open it, or `tbd: true` until then. |
+| Record a one-off fact, such as a room change | Add `note:` to the class. |
+| Add a guest speaker | Add `speaker: true` or `speaker: Their Name` to the class. The page adds "Speaker questions due" from the `speaker_due` block, so do not type that deadline. |
+| Assign a reading | Add an entry under `readings` with the date of the class that discusses it. The page adds the reflection deadline from the `reflections` block. |
+| Give an assignment its dates | Add `launch:` and `due:` to it under `assignments`. Both must be class days. |
+| Add a final project milestone | Add an entry under `milestones`. One that falls in finals week also says `finals: true`. |
+| Set a deadline on a weekday with no class | Add `off_grid: true` to the assignment or milestone. The page shows it, with its own day, on the class before it. |
+| Add a link students need all term | Add it under `links`, once students can open it. |
+
+Each deadline is typed once, in one place. The two due times are also stated once each.
+Assignments, activities and milestones are due before class (`calendar.due_time`). Reading
+reflections are due at 5:00pm the day before class (`reflections.due`).
+
+## What the build refuses
+
+Students act on this page, so a schedule with a mistake must not reach them. The build stops and
+writes no page in each of these cases.
+
+- The `meetings` list has more or fewer entries than the calendar has class days.
+- A deadline, a reading, or the day an assignment is handed out falls on a day with no class or on
+  a break. A deadline marked `off_grid: true` may fall on a weekday with no class.
+- The final exam, or a deadline marked `finals: true`, falls outside the college's final
+  examination period.
+- A class names a unit that `units` does not declare, or a declared unit never starts.
+- A key is misspelled or written twice. Without this check the build would skip it, and its
+  deadline would be missing from the page.
+
+```
+$ python3 build.py
+Schedule did not build:
+
+  - A4 due: 2027-03-16 falls on Spring break.
+```
+
+## Looking at the page
+
+```bash
+pip install pyyaml
+python3 build.py
+```
+
+The build writes `_site/index.html`. Open that file in a browser. `_site/` is build output: it is
+not committed and never edited by hand.
+
+Every push to `main` and every pull request runs the same build on GitHub, so a pull request shows
+a failed check when its schedule does not build.
+
+## Publishing
+
+Publishing is not set up. When the instructor decides to publish, two changes are needed. GitHub
+Pages is turned on in the repository settings, and a deploy job is added to
+`.github/workflows/build.yml`. The workflow of the COMP 440 site, linked below, shows that job.
+
+## Where the design comes from
+
+The build is adapted from the schedule site of COMP 440, Collective Intelligence
+([source](https://github.com/shilad/comp440-website),
+[page](https://shilad.github.io/comp440-website/)). Four things differ.
+
+- The page has a Week column. Week 1 is the week of the first class, and spring break is Week 8,
+  as in the syllabus.
+- There are two due times: one for reading reflections and one for everything else.
+- The table ends with the final exam slot. Its date is checked against the registrar's final
+  examination period.
+- The page has no list of department events.
+
+The build is also stricter than the original in one way: it refuses a key it does not read and a
+key written twice. Until the course has a submission form, each "Submit reflection" and "Submit
+questions" link shows as TBD.
