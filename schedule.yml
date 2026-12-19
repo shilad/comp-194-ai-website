@@ -11,6 +11,11 @@
 # Everything here comes from the draft syllabus of Dec 18, 2026. What the
 # syllabus does not settle is left out or left empty, and the page shows it as
 # TBD. Do not fill a gap with a guess: students act on this page.
+#
+# Two habits keep YAML from changing what you typed. Put text in quotes when it
+# holds a colon or a `#`, as in  topic: "Lab #1: image classifiers".  And put a
+# comment on a line of its own. YAML drops everything after ` #` on a line, so
+# the build stops when it finds unquoted text followed by ` #`.
 
 course:
   code: COMP 194
@@ -50,7 +55,8 @@ calendar:
 # (https://www.macalester.edu/registrar/spring-2027/spring-2027-final-exam-schedule/,
 # read Dec 19, 2026). The syllabus uses it for the final project presentations.
 # The date is checked against `calendar.finals`. Like a meeting, it may carry
-# `materials:` and `note:`.
+# `materials:` and `note:`. It also counts as a class day: a deadline or a
+# reading may be dated on it.
 final_exam:
   date: 2027-05-06
   time: "8:00 to 10:00am"
@@ -62,6 +68,12 @@ final_exam:
 # The syllabus (Course policies): reflections are due by 5pm the day before
 # class. The page works out the day from the class date, so a reading for a
 # Tuesday class shows "reflection due Mon 5:00pm".
+#
+# A reading on a guest speaker's day is the one exception. It gets no reflection
+# deadline and no "Submit reflection" link, because the speaker questions are the
+# one thing students send that day. The rule comes from the COMP 440 site, and
+# the instructor has not yet confirmed it for this course. The build prints how
+# many readings it applies to.
 #
 # There is no submission form yet. Until `form_url` is set, each reading shows
 # its "Submit reflection" link as TBD.
@@ -81,13 +93,18 @@ reflections:
 #
 # `when` is one of:
 #   day_before      on the speaker's row, due the day before at `time`
-#   visit_day       on the speaker's row, due that day at `time`
-#   prior_meeting   on the class meeting before the visit, due before class
+#   visit_day       on the speaker's row, due that day
+#   prior_meeting   on the class meeting before the visit, due that day
+# `day_before` needs `time`. With the other two, `time` is optional: without it
+# the item is due before class, like the rest of the Due column.
+#
+# Add `url:` to the item, with the form's /viewform link, when the form exists.
+# Until then the page shows "Submit questions" as TBD.
 speaker_due:
   when: day_before
   time: "5:00pm"
   items:
-    - { label: Speaker questions due }   # add `url:` with the form's link when it exists
+    - { label: Speaker questions due }
 
 # The units of the course, in order, from the syllabus's Schedule table. A meeting
 # starts a unit with `unit: <id>`, and the unit runs until another one starts.
@@ -114,18 +131,29 @@ units:
 # gives no dates yet, so each one shows "dates TBD" there. When the dates exist,
 # add them here and nowhere else:
 #
-#   launch: 2027-02-02     the class where it is handed out; that class then lists
-#                          "A1: Teachable Machine (assigned)" under Materials
-#   due: 2027-02-11        adds "A1 due" to that class's Due column
-#   url: "..."             the instructions, once students can open them
+#   launch: 2027-02-02
+#   due: 2027-02-11
+#   url: "https://..."
 #
+# `launch` is the class where it is handed out, and that class then lists
+# "A1: Teachable Machine (assigned)" under Materials. `due` adds "A1 due" to that
+# class's Due column. `url` links the instructions, once students can open them.
+# The dates above are made up.
 # Both dates must be class meetings, or the build stops. An assignment handed in
 # in stages lists them under `parts:` (each with `label` and `due`) in place of `due`.
 #
 # A deadline on a weekday with no class says so with `off_grid: true`, here and
-# under `milestones` and `other_due`. The page shows it, with its own day, on the
-# class before it. Without the flag such a date stops the build, so a mistyped
-# date cannot pass as an intended one.
+# under `milestones` and `other_due`. Without the flag such a date stops the
+# build, so a mistyped date cannot pass as an intended one. No class meets that
+# day, so "before class" says nothing there, and the deadline needs a time of its
+# own:
+#
+#   due: 2027-02-12
+#   off_grid: true
+#   time: "5:00pm"
+#
+# The page shows it on the class before it, with its own day and time. The day
+# may be any weekday from the first class to the day before the finals period.
 assignments:
   - id: a1
     title: "A1: Teachable Machine"
@@ -144,23 +172,29 @@ assignments:
     unit: impacts
 
 # One entry per assigned reading. `date` is the class that discusses it, and it
-# must be a class meeting. None is assigned yet. The shape:
+# must be a class meeting. None is assigned yet. The shape, with a made-up date:
 #
 #   - date: 2027-02-02
 #     cite: 'Author, "Title"'
 #     url: "https://..."
-#     label: article          optional; the link says "reading" without it
+#     label: article
+#
+# `label` is optional and names the link, which says "reading" without it. A
+# reading on a guest speaker's day gets no reflection deadline: see the comment
+# on `reflections` above.
 readings: []
 
 # Final project milestones. The syllabus names them (getting started (FP0), a
 # proposal, a check-in, a presentation, final materials) and gives no dates yet.
-# The shape, with `finals: true` for a date in finals week:
+# The shape, with made-up dates. A date in finals week says `finals: true`, and
+# on a day other than the exam day it also needs a time of its own:
 #
 #   - { date: 2027-04-13, label: "Final project FP0 (getting started) due" }
-#   - { date: 2027-05-08, label: "Final project materials due", finals: true }
+#   - { date: 2027-05-08, label: "Final project materials due", finals: true, time: "5:00pm" }
 milestones: []
 
-# A form or survey with a due date. The page labels each one "Form".
+# A form or survey with a due date. The page labels each one "Form". The shape,
+# with a made-up date:
 #
 #   - { date: 2027-01-28, label: Beginning-of-semester survey, url: "..." }
 other_due: []
@@ -171,11 +205,15 @@ other_due: []
 #
 #   topic: Words for what happens in class
 #   note: A one-off fact about that day, such as a room change
-#   speaker: true            a guest speaker to be named; or  speaker: Their Name
+#   speaker: true
 #   materials:
-#     - { text: Slides, url: "..." }
+#     - { text: Slides, url: "https://..." }
 #     - { text: Worksheet, tbd: true }
-#   break: Reason            in place of everything else, for a day with no class
+#
+# `speaker: true` marks a guest speaker to be named, and `speaker: Their Name`
+# names them. A material has `url:` once students can open it and `tbd: true`
+# until then, never both. A day with no class is written `- break: Reason`, in
+# place of everything else, and keeps its `unit:` line if it has one.
 meetings:
   - unit: what-ai-is
     topic:

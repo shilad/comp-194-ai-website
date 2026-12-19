@@ -44,17 +44,23 @@ These five rules are the design. Keep them when you change the build.
 
 1. No date is typed without a check. Class dates come from `calendar`. Every other date is typed
    once and checked. A deadline must fall on a class day, unless it says `off_grid: true` (a
-   weekday inside the term, shown on the class before it) or `finals: true` (a day inside
-   `calendar.finals`). The final exam date is checked against `calendar.finals` too. Anything new
-   that carries a date goes through `place()` and `by_date`, so the build has one date path.
+   weekday from the first class to the day before the finals period, shown on the class before
+   it) or `finals: true` (a day inside `calendar.finals`). The final exam slot counts as a class
+   day, and its date is checked against `calendar.finals`. A deadline on a day with no class
+   carries its own `time:`, because "before class" says nothing there. Anything new that carries
+   a date goes through `place()` and `by_date`, so the build has one date path.
 2. Every fact is declared once. A due time is one string in one block. An assignment's dates live
    on the assignment. Week numbers and each unit's weeks are computed, never typed.
-3. The build refuses a schedule that contradicts itself, on pull requests too. It also refuses a
-   key it does not read and a key written twice, because either one can drop a deadline from the
-   page without a word. When the build learns a new key, add it to `KEYS` in the same change.
+3. The build refuses a schedule that contradicts itself, on pull requests too. It also refuses
+   what YAML or the build would otherwise drop without a word: a key it does not read, a key
+   written twice, unquoted text followed by ` #`, and a key set where the page would not use it.
+   When the build learns a new key, add it to `KEYS` in the same change, and to `TEXT` when the
+   page shows its value as text.
 4. A link is verified before it ships. Check that the file exists and that students can open it.
    Link a Google Form by its `/viewform` address, never `/edit`, which opens the form editor. Link
-   a Drive file by its `/view` address.
+   a Drive file by its `/view` address. The build refuses a link that does not start with
+   `https://`, `http://` or `mailto:`, and a form's `/edit` address. It cannot tell whether a
+   link works or whether students may open it, so that check stays with you.
 5. Status stays honest. What is not settled shows as TBD: an empty `topic:`, a material with
    `tbd: true`, an assignment with no dates, a submit link with no form. Do not present a plan as
    settled.
@@ -70,6 +76,11 @@ Three blocks state course policy. Change them only when the syllabus changes.
   times for it: 5:00pm the day before class, and 8:00 AM. The block follows the first, and its
   comment says how to switch. The instructor has not settled this.
 
+One rule does not come from the syllabus. A reading on a speaker's day gets no reflection deadline
+and no "Submit reflection" link, because the speaker questions are the one thing students send
+that day. The rule is carried over from the COMP 440 site. The instructor has not confirmed it for
+this course, and the build prints how many readings it applies to.
+
 The calendar comes from the syllabus and from the registrar's pages, which `schedule.yml` links.
 Classes meet Tuesday and Thursday from Jan 26 to Apr 29, 2027. Spring break is Mar 13 to 21. The
 final exam slot is Thu May 6, 8:00 to 10:00am.
@@ -84,7 +95,8 @@ python3 build.py --list   # print each slot with its date, week and unit
 
 The build exits non-zero and writes no page when the schedule does not hold together. After a
 good build it prints what is still open: topics set and TBD, materials linked and TBD, assignments
-without dates, readings without a form, and speaker days without a reading.
+without dates, readings without a form, readings on a speaker day, and speaker days without a
+reading.
 
 The repository has no test suite. Before you change `build.py`, build one schedule that uses the
 feature and one that breaks it. Look at the page at desktop and phone width, in light and dark.
@@ -103,7 +115,16 @@ you move a feature from one site to the other.
 - `speaker_due.when` has a third value, `day_before`.
 - `final_exam` adds the exam row. A deadline marked `finals: true` is shown on that row.
 - `off_grid: true` works on an assignment's own `due`, on a milestone and on a form, as well as on
-  a part.
+  a part. The day may fall after the last class, up to the day before the finals period.
+- A deadline on a day with no class must carry its own `time:`, and the page shows that time
+  beside the day.
+- `speaker_due.time` is shown with `prior_meeting` as well as with `visit_day`.
+- The loader refuses unquoted text followed by ` #`, and it reports a date that does not exist
+  with its line.
+- Several mistakes that the COMP 440 build lets through are refused: a material with both `tbd`
+  and `url`, a `label` beside `parts`, a reading `label` with no `url`, an assignment due before
+  its `launch`, an assignment `id` used twice, a link with no `https://`, and a list or a mapping
+  where the page shows text.
 - A reading with no submission form shows its submit link as TBD. In COMP 440 a missing
   `reflections.form_url` stops the build.
 - Two things are left out. The first is the department events list (`events.yml` and

@@ -28,12 +28,44 @@ def fail(msg: str) -> None:
 
 
 class Loader(yaml.SafeLoader):
-    """yaml.safe_load, except that a key written twice in one block is an error.
+    """yaml.safe_load, with three quiet mistakes turned into errors.
 
-    PyYAML keeps the second one and says nothing. A second `milestones:` lower
-    in the file would replace the first, and the first one's deadlines would
-    leave the page without a word.
+    A key written twice in one block: PyYAML keeps the second and says
+    nothing, so a second `milestones:` lower in the file would replace the
+    first, and the first one's deadlines would leave the page.
+
+    Unquoted text followed by ` #` on the same line: YAML reads the rest of the
+    line as a comment, so `topic: Lab #1` would show as "Lab". A date, a number
+    or `true` may still have a comment after it, since no text is lost there.
+
+    A date that does not exist, such as 2027-02-30: PyYAML stops with an error
+    that names no line.
     """
+
+    def construct_scalar(self, node):
+        end = node.end_mark
+        if (isinstance(node, yaml.ScalarNode) and node.style is None
+                and node.tag == "tag:yaml.org,2002:str"
+                and node.value != "" and end.buffer is not None):
+            rest = end.buffer[end.pointer:].split("\n", 1)[0]
+            if rest[:1] in (" ", "\t") and rest.lstrip(" \t").startswith("#"):
+                raise yaml.constructor.ConstructorError(
+                    None, None,
+                    f"`{node.value}` is followed by `{rest.strip()}`, and YAML "
+                    f"reads everything from the # on as a comment, so it would "
+                    f"be left off the page. Put the whole value in quotes, or "
+                    f"move the comment to a line of its own",
+                    end)
+        return super().construct_scalar(node)
+
+    def construct_date(self, node):
+        try:
+            return self.construct_yaml_timestamp(node)
+        except ValueError as err:
+            raise yaml.constructor.ConstructorError(
+                None, None,
+                f"`{node.value}` is not a date that exists ({err})",
+                node.start_mark)
 
     def construct_mapping(self, node, deep=False):
         seen = set()
@@ -49,6 +81,9 @@ class Loader(yaml.SafeLoader):
         return super().construct_mapping(node, deep=deep)
 
 
+Loader.add_constructor("tag:yaml.org,2002:timestamp", Loader.construct_date)
+
+
 def derive_dates(cal: dict) -> list[dt.date]:
     """Walk the term, keeping only the configured meeting days."""
     want = {DAYS[d] for d in cal["days"]}
@@ -61,7 +96,9 @@ def derive_dates(cal: dict) -> list[dt.date]:
 
 
 def week_of(date: dt.date, first: dt.date) -> int:
-    """Week 1 is the Monday-to-Sunday week that holds the first meeting.
+    """Week 1 is the Monday-to-Sunday week that holds the first class.
+
+    `first` is the first class day, which can be later than `calendar.first`.
 
     A break week keeps its number, so the week after spring break is not
     renumbered. That is how the syllabus counts: "Weeks 7 and 9".
@@ -98,6 +135,32 @@ def is_text(value) -> bool:
     return isinstance(value, str) and value.strip() != ""
 
 
+def is_date(value) -> bool:
+    """A calendar date. A date with a time of day is refused: a time goes in
+    `time:`, and a date with one never equals a class date."""
+    return isinstance(value, dt.date) and not isinstance(value, dt.datetime)
+
+
+def link_ok(value, where: str) -> None:
+    """Refuse a link that would break on the page.
+
+    A link with no `https://` in front is read as a path on this site, so it
+    opens nothing. (`http://` and `mailto:` are accepted too.) A Google Form's
+    editing address sends a student to the form editor. The build cannot tell
+    whether a link works or whether students may open it: that check is still
+    done by hand.
+    """
+    if value is None:
+        return
+    if not (isinstance(value, str)
+            and value.startswith(("https://", "http://", "mailto:"))):
+        fail(f"{where}: a link starts with https://, http:// or mailto: "
+             f"(found {value!r}).")
+    elif "docs.google.com/forms/" in value and "/edit" in value:
+        fail(f"{where}: this is the form's editing address. Link the address "
+             f"that ends in /viewform.")
+
+
 # The keys this build reads, block by block. A key outside these is a typo
 # until proven otherwise: `milestone:` for `milestones:`, or `Due:` for `due:`,
 # would otherwise be dropped without a word, and a deadline would be missing
@@ -128,8 +191,28 @@ KEYS = {
 }
 
 
+# The keys whose value the page shows as text. A list or a mapping there would
+# be printed as Python, brackets and all, and `true` as "True".
+TEXT = {
+    "course": {"code", "title", "term", "meets", "room"},
+    "final_exam": {"topic", "note"},
+    "unit": {"title", "impact"},
+    "assignment": {"title", "label", "kind"},
+    "assignment part": {"label"},
+    "reading": {"cite", "label", "note"},
+    "reading source": {"text"},
+    "milestone": {"label"},
+    "other_due entry": {"label"},
+    "meeting": {"topic", "note", "break"},
+    "material": {"text"},
+    "link": {"text"},
+    "speaker_due item": {"label"},
+}
+
+
 def known(kind: str, mapping, where: str = "") -> bool:
-    """Record a failure for a block that is not a mapping or has an unknown key.
+    """Record a failure for a block that is not a mapping, has an unknown key,
+    or has something other than text where the page shows text.
 
     Returns False only when the block is not a mapping at all, so the caller
     can skip it.
@@ -142,6 +225,11 @@ def known(kind: str, mapping, where: str = "") -> bool:
     if extra:
         fail(f"{where}: unknown key {', '.join(f'`{k}`' for k in extra)}. "
              f"The keys read here are: {', '.join(sorted(KEYS[kind]))}.")
+    for key in sorted(TEXT.get(kind, ())):
+        value = mapping.get(key)
+        if value is not None and (isinstance(value, bool)
+                                  or not isinstance(value, (str, int, float))):
+            fail(f"{where}: `{key}` takes text (found {value!r}).")
     return True
 
 
@@ -159,8 +247,21 @@ def listed(data: dict, key: str) -> list:
 def materials_of(entry: dict, where: str) -> list:
     out = []
     for m in listed(entry, "materials"):
-        if known("material", m, f"{where}, a material"):
-            out.append(m)
+        if not known("material", m, f"{where}, a material"):
+            continue
+        if m.get("text") in (None, ""):
+            fail(f"{where}: every material needs `text`.")
+            continue
+        name = f'{where}, the material "{m["text"]}"'
+        if m.get("tbd") is not None and not isinstance(m["tbd"], bool):
+            fail(f"{name}: `tbd` is `true`, or left out.")
+            continue
+        if m.get("tbd") and m.get("url"):
+            fail(f"{name}: it has a link, so remove `tbd`. The page would "
+                 f"show TBD and drop the link.")
+            continue
+        link_ok(m.get("url"), name)
+        out.append(m)
     return out
 
 
@@ -184,13 +285,13 @@ def assemble(data: dict):
         if not (l.get("text") and l.get("url")):
             fail("links: every link needs `text` and `url`.")
             return None
+        link_ok(l["url"], f'links, "{l["text"]}"')
     days = cal.get("days")
     if (not isinstance(days, list) or not days
-            or any(d not in DAYS for d in days)):
+            or any(not isinstance(d, str) or d not in DAYS for d in days)):
         fail(f"calendar.days must be a list of {', '.join(DAYS)}.")
         return None
-    if not (isinstance(cal.get("first"), dt.date)
-            and isinstance(cal.get("last"), dt.date)
+    if not (is_date(cal.get("first")) and is_date(cal.get("last"))
             and cal["first"] <= cal["last"]):
         fail("calendar needs `first` and `last` dates, first before last.")
         return None
@@ -198,6 +299,9 @@ def assemble(data: dict):
         fail('calendar.due_time must be text, such as "before class".')
         return None
     grid = derive_dates(cal)
+    if not grid:
+        fail("calendar: no class day falls between `first` and `last`.")
+        return None
     entries = []
     for n, m in enumerate(listed(data, "meetings"), 1):
         m = {} if m is None else m
@@ -253,17 +357,23 @@ def assemble(data: dict):
         if left:
             fail(f"{date}: a break carries nothing else. Remove "
                  f"{', '.join(f'`{k}`' for k in left)}, or remove `break`.")
+        # `speaker:` is true, or the speaker's name. Anything else, such as a
+        # list of two names, would show as "to be named" and lose the names.
+        speaker = entry.get("speaker", False)
+        if "speaker" in entry and not (isinstance(speaker, bool)
+                                       or is_text(speaker)):
+            fail(f"{date}: `speaker:` is `true` or the speaker's name.")
+            speaker = False
         row = {
             "date": date,
-            "week": week_of(date, cal["first"]),
+            "week": week_of(date, grid[0]),
             "unit": unit,
             "topic": (entry.get("break") or "No class") if is_break
                      else entry.get("topic"),
             "is_break": is_break,
             "is_exam": False,
-            "speaker": entry.get("speaker", False),
-            "speaker_name": (entry["speaker"]
-                             if isinstance(entry.get("speaker"), str) else None),
+            "speaker": speaker,
+            "speaker_name": speaker if isinstance(speaker, str) else None,
             "materials": materials_of(entry, f"the meeting on {date}"),
             # A one-off fact about this meeting, such as a room change.
             "note": entry.get("note"),
@@ -286,7 +396,7 @@ def assemble(data: dict):
         return None
     if fin:
         f0, f1 = fin.get("first"), fin.get("last")
-        if not (isinstance(f0, dt.date) and isinstance(f1, dt.date)):
+        if not (is_date(f0) and is_date(f1)):
             fail("calendar.finals needs `first` and `last` dates.")
         elif not (cal["last"] < f0 <= f1):
             fail(f"calendar.finals ({f0} to {f1}) must come after the last "
@@ -302,8 +412,8 @@ def assemble(data: dict):
         return None
     if fx:
         xd = fx.get("date")
-        if not isinstance(xd, dt.date):
-            fail("final_exam needs a `date`.")
+        if not is_date(xd):
+            fail("final_exam needs a `date`, such as 2027-05-06.")
         elif not fin:
             fail("final_exam needs calendar.finals, the registrar's exam "
                  "period, to be checked against.")
@@ -329,8 +439,9 @@ def assemble(data: dict):
 
     def place(date, label, kind, url=None, time=None, links=None, note=None,
               off_grid=False, finals=False, at=None):
-        if not isinstance(date, dt.date):
-            fail(f"{label}: needs a date, such as 2027-02-11.")
+        if not is_date(date):
+            fail(f"{label}: needs a date, written like 2027-02-11 with no "
+                 f"quotes.")
             return
         if time is not None and not is_text(time):
             fail(f'{label}: put its time in quotes, such as "5:00pm".')
@@ -371,23 +482,37 @@ def assemble(data: dict):
             if row is not None:
                 fail(f"{label}: {date} is a class meeting; drop `off_grid`.")
                 return
-            if date > cal["last"] or date.weekday() > 4 or not prior:
+            # After the last class it may run up to the day before the finals
+            # period, where `finals: true` takes over.
+            end = period[0] - dt.timedelta(days=1) if period else cal["last"]
+            if date > end or date.weekday() > 4 or not prior:
                 fail(f"{label}: off-grid {date} must be a weekday after the "
-                     f"first meeting and inside the term.")
+                     f"first meeting and "
+                     f"{'before the finals period' if period else 'inside the term'}.")
                 return
             row, day = prior[-1], date.strftime("%a, %b %-d")
             if row["is_break"]:
-                fail(f"{label}: the meeting before {date} is {row['topic']}.")
+                fail(f"{label}: off-grid {date} would be shown on the class "
+                     f"before it, and that is {row['topic']}. Give it a class "
+                     f"day.")
                 return
         if row is None:
             fail(f"{label}: {date} is not a class meeting.")
         elif row["is_break"]:
             fail(f"{label}: {date} falls on {row['topic']}.")
+        elif day and not time:
+            # `day` is set when the deadline's own day is not the row's, so no
+            # class meets that day and the common due time says nothing.
+            fail(f'{label}: no class meets on {date:%a, %b %-d}, so '
+                 f'"{cal["due_time"]}" says nothing there. Give it its own '
+                 f'`time:`, such as "5:00pm".')
         else:
             row["due"].append({"label": label, "kind": kind, "url": url,
-                               "time": time, "links": links, "note": note,
+                               "time": time or cal["due_time"],
+                               "links": links, "note": note,
                                "day": day, "at": at})
 
+    ids = set()
     for a in listed(data, "assignments"):
         if not known("assignment", a):
             continue
@@ -396,11 +521,20 @@ def assemble(data: dict):
             fail("assignments: every assignment needs `id` and `title`, "
                  "both text.")
             continue
-        if a.get("launch"):
-            row = (by_date.get(a["launch"])
-                   if isinstance(a["launch"], dt.date) else None)
+        if aid in ids:
+            fail(f"assignments: `{aid}` is declared twice.")
+            continue
+        ids.add(aid)
+        link_ok(a.get("url"), aid)
+        launch = a.get("launch")
+        if launch is not None and not is_date(launch):
+            fail(f"{aid} launch: needs a date, written like 2027-02-02 with "
+                 f"no quotes.")
+            launch = None
+        elif launch is not None:
+            row = by_date.get(launch)
             if row is None or row["is_break"]:
-                fail(f"{aid} launch: {a['launch']} is not a class meeting.")
+                fail(f"{aid} launch: {launch} is not a class meeting.")
             else:
                 row["materials"] = list(row["materials"]) + [
                     {"text": f"{a['title']} (assigned)", "url": a.get("url")}
@@ -412,6 +546,8 @@ def assemble(data: dict):
         # url; it then has no `due` of its own.
         if a.get("due") and a.get("parts"):
             fail(f"{aid}: give `due` or `parts`, not both.")
+        if a.get("label") and a.get("parts"):
+            fail(f"{aid}: with `parts`, put `label` on each part.")
         parts = [p for p in listed(a, "parts")
                  if known("assignment part", p, f"{aid}, a part")]
         if not parts and a.get("due"):
@@ -421,9 +557,13 @@ def assemble(data: dict):
             fail(f"{aid}: `off_grid` goes with `due`. With `parts`, put it on "
                  f"the part.")
         for p in parts:
+            link_ok(p.get("url"), f"{aid}, a part")
+            if launch and is_date(p.get("due")) and p["due"] < launch:
+                fail(f"{aid}: it is due on {p['due']}, before it is handed "
+                     f"out on {launch}.")
             place(p.get("due"), p.get("label") or f"{aid.upper()} due",
-                  a.get("kind", "assignment"), p.get("url") or a.get("url"),
-                  time=p.get("time") or a.get("time") or cal["due_time"],
+                  a.get("kind") or "assignment", p.get("url") or a.get("url"),
+                  time=p.get("time") or a.get("time"),
                   off_grid=p.get("off_grid", False))
         # `unit` puts the assignment on that unit's heading, where it stays
         # visible before it has dates. An assignment with neither would be
@@ -434,10 +574,10 @@ def assemble(data: dict):
                 fail(f"{aid}: unit `{uid}` is not declared under `units`.")
             else:
                 tbd = (None if parts else
-                       "due date TBD" if a.get("launch") else "dates TBD")
+                       "due date TBD" if launch else "dates TBD")
                 units[uid]["assignments"].append(
                     {"title": a["title"], "url": a.get("url"), "tbd": tbd})
-        elif not (parts or a.get("launch")):
+        elif not (parts or launch):
             fail(f"{aid}: it has no `unit` and no dates, so it would not "
                  f"appear on the page.")
 
@@ -448,6 +588,7 @@ def assemble(data: dict):
     refl = data.get("reflections") or {}
     if not known("reflections", refl):
         return None
+    link_ok(refl.get("form_url"), "reflections.form_url")
     rdue = refl.get("due")
     days_before, rtime = 0, None
     if rdue is not None and not known("reflections.due", rdue):
@@ -463,13 +604,17 @@ def assemble(data: dict):
             fail('reflections.due.time must be text in quotes, such as '
                  '"5:00pm".')
             rtime = None
-    no_form = 0
+    no_form = on_speaker_day = 0
     for r in listed(data, "readings"):
         if not known("reading", r):
             continue
-        if not (isinstance(r.get("date"), dt.date) and r.get("cite")):
+        if not (is_date(r.get("date")) and r.get("cite")):
             fail("readings: every reading needs `date` and `cite`.")
             continue
+        link_ok(r.get("url"), f'{r["date"]}, the reading')
+        if r.get("label") and not r.get("url"):
+            fail(f'{r["date"]}, the reading: `label` names the link, so it '
+                 f'needs `url`.')
         # `label` names the link when "reading" says too little: article,
         # chapter, video. Optional.
         #
@@ -487,14 +632,19 @@ def assemble(data: dict):
             if not (s.get("text") and s.get("url")):
                 fail(f'{r["date"]}: every reading source needs text and url.')
                 continue
+            link_ok(s["url"], f'{r["date"]}, the reading source "{s["text"]}"')
             links.append({"text": s["text"], "url": s["url"]})
         # On a speaker day the reading does not get its own reflection: it folds
         # into the speaker questions, one submission. The reading still shows,
         # because it is still work owed before class; what it loses is the
         # submit link, so the only thing to send that day is the speaker item.
+        # The rule is carried over from COMP 440. The build prints how many
+        # readings it applies to, so it is never applied unseen.
         speaker_day = (by_date.get(r["date"]) or {}).get("speaker")
         at = None
-        if not speaker_day:
+        if speaker_day:
+            on_speaker_day += 1
+        else:
             # The submit link is the action, the rest are things to open. `act`
             # marks it so the renderer can style it apart. With no form yet it
             # shows as TBD, so the gap is visible on the page.
@@ -509,8 +659,8 @@ def assemble(data: dict):
                       + day_and_time(r["date"], days_before, rtime))
         # `note` is an instruction that belongs to this reading and nowhere
         # else. Policy that applies to every reading belongs in `reflections`.
-        place(r["date"], f'Read {r["cite"]}', "reading", time=cal["due_time"],
-              links=links, note=r.get("note"), at=at)
+        place(r["date"], f'Read {r["cite"]}', "reading", links=links,
+              note=r.get("note"), at=at)
 
     for m in listed(data, "milestones"):
         if not known("milestone", m):
@@ -518,8 +668,9 @@ def assemble(data: dict):
         if not m.get("label"):
             fail("milestones: every milestone needs `label`.")
             continue
+        link_ok(m.get("url"), m["label"])
         place(m.get("date"), m["label"], "project", m.get("url"),
-              time=m.get("time") or cal["due_time"],
+              time=m.get("time"),
               off_grid=m.get("off_grid", False),
               finals=m.get("finals", False))
     for o in listed(data, "other_due"):
@@ -528,8 +679,9 @@ def assemble(data: dict):
         if not o.get("label"):
             fail("other_due: every entry needs `label`.")
             continue
+        link_ok(o.get("url"), o["label"])
         place(o.get("date"), o["label"], "other", o.get("url"),
-              time=o.get("time") or cal["due_time"],
+              time=o.get("time"),
               off_grid=o.get("off_grid", False))
 
     # Speaker deadlines are placed by policy, never entered by hand. A speaker
@@ -557,6 +709,7 @@ def assemble(data: dict):
         return None
     for item in items:
         known("speaker_due item", item)
+        link_ok(item.get("url"), f'speaker_due.items, "{item["label"]}"')
     teaching = [r for r in rows if not r["is_break"]]
     for i, row in enumerate(teaching):
         if not row["speaker"]:
@@ -568,14 +721,15 @@ def assemble(data: dict):
         for item in items:
             target["due"].append({
                 "label": item["label"], "kind": "speaker",
-                "time": stime if when == "visit_day" else None,
+                "time": stime if when != "day_before" else None,
                 "at": (day_and_time(row["date"], 1, stime)
                        if when == "day_before" else None),
                 "url": item.get("url"),
             })
 
     return {"course": course, "cal": cal, "rows": rows, "units": units,
-            "exam": exam, "readings_without_form": no_form}
+            "exam": exam, "readings_without_form": no_form,
+            "readings_on_speaker_days": on_speaker_day}
 
 
 def e(value) -> str:
@@ -663,13 +817,14 @@ def render(model: dict) -> str:
         items = ""
         for d in row["due"]:
             # The column heading states the common time; mark only exceptions.
-            # An off-grid deadline also names its own day, since the row's is
-            # not it. `at` is a time worked out from policy, such as the day
-            # before class.
+            # A deadline on a day with no class names its own day and time,
+            # since the row's are not it. `at` is a time worked out from
+            # policy, such as the day before class.
             when = [d["day"]] if d.get("day") else []
             if d.get("at"):
                 when.append(d["at"])
-            elif d.get("time") and d["time"] != cal["due_time"]:
+            elif d.get("time") and (d.get("day")
+                                    or d["time"] != cal["due_time"]):
                 when.append(d["time"])
             at = f' <span class="at">{e(", ".join(when))}</span>' if when else ""
             kind = d["kind"]
@@ -1034,7 +1189,12 @@ def print_list(model: dict) -> None:
 
 if __name__ == "__main__":
     try:
-        data = yaml.load((HERE / "schedule.yml").read_text(), Loader=Loader)
+        text = (HERE / "schedule.yml").read_text(encoding="utf-8")
+        data = yaml.load(text, Loader=Loader)
+    except UnicodeDecodeError:
+        print("schedule.yml could not be read: it is not saved as UTF-8 text.",
+              file=sys.stderr)
+        sys.exit(1)
     except yaml.YAMLError as err:
         print(f"schedule.yml could not be read:\n\n{err}", file=sys.stderr)
         sys.exit(1)
@@ -1074,6 +1234,10 @@ if __name__ == "__main__":
     if model["readings_without_form"]:
         print(f'  reflections.form_url is not set: {model["readings_without_form"]} '
               f'readings show "Submit reflection" as TBD')
+    if model["readings_on_speaker_days"]:
+        print(f'  readings on a speaker day: {model["readings_on_speaker_days"]} '
+              f'(no reflection of their own; the speaker questions are the '
+              f'one thing to send)')
 
     # Every speaker day gets a reading: the syllabus has students read a short
     # background piece before each visit. Not a build failure, since a visit
