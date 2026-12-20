@@ -1,0 +1,26 @@
+name: Build the course site
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install pyyaml
+      # Stops the run when the schedule contradicts itself, on pull requests
+      # too, before anything is merged.
+      #
+      # This workflow only builds. The site is not published: nothing here
+      # puts the page on the web. See "Publishing" in README.md.
+      - run: python3 build.py

@@ -1,0 +1,256 @@
+# COMP 194 schedule: the one source of truth for the course site.
+#
+# You never type a meeting date. The `calendar` block derives all 28 slots
+# (Tuesday and Thursday from `first` to `last`), and the `meetings` list at the
+# bottom fills them in order: the first entry is the first slot. A break is an
+# entry in that list too. The list must have exactly one entry per slot, or the
+# build stops.
+#
+# To see which entry falls on which date, run:  python3 build.py --list
+#
+# Everything here comes from the draft syllabus of Dec 18, 2026. What the
+# syllabus does not settle is left out or left empty, and the page shows it as
+# TBD. Do not fill a gap with a guess: students act on this page.
+#
+# Two habits keep YAML from changing what you typed. Put text in quotes when it
+# holds a colon or a `#`, as in  topic: "Lab #1: image classifiers".  And put a
+# comment on a line of its own. YAML drops everything after ` #` on a line, so
+# the build stops when it finds unquoted text followed by ` #`.
+
+course:
+  code: COMP 194
+  title: AI Foundations
+  term: Spring 2027
+  meets: "Tuesday / Thursday, 9:40 to 11:10am"
+  # The room is not set yet. Add `room: <building and number>` when it is, and
+  # the page shows it after the meeting time.
+
+# Course links, shown as a row under the title. These are the things students
+# need all semester. Add each one when it exists and students can open it:
+#
+#   - { text: Syllabus, url: "..." }       the syllabus must be shared with students first
+#   - { text: Submit work, url: "..." }    the submission form, its /viewform link
+#   - { text: "...", url: "..." }          Slack or Moodle, once that is decided
+links:
+  - { text: Office hours, url: "https://app.reclaim.ai/m/shilad/appointment" }
+
+calendar:
+  days: [Tue, Thu]
+  first: 2027-01-26
+  last: 2027-04-29
+  # Macalester's final examination period, from the registrar's academic calendar
+  # (https://www.macalester.edu/registrar/academiccalendars/, read Dec 19, 2026:
+  # classes begin Mon Jan 25, spring break is Mar 13 to 21, classes end Mon May 3,
+  # finals run Wed May 5 to Sat May 8). The final exam slot below and any deadline
+  # marked `finals: true` are checked against it.
+  finals: { first: 2027-05-05, last: 2027-05-08 }
+  # When assignments, activities, project milestones and forms are due: before
+  # class on the due date (syllabus, Course policies). It is stated once here and
+  # shown in the Due column heading. An item with a different time gets its own
+  # `time:` and the page marks that item alone.
+  due_time: before class
+
+# The final exam slot. The registrar gives Thu May 6, 8:00 to 10:00am, to classes
+# whose first meeting of the week is Tuesday 9:40 to 11:10am
+# (https://www.macalester.edu/registrar/spring-2027/spring-2027-final-exam-schedule/,
+# read Dec 19, 2026). The syllabus uses it for the final project presentations.
+# The date is checked against `calendar.finals`. Like a meeting, it may carry
+# `materials:` and `note:`. It also counts as a class day: a deadline or a
+# reading may be dated on it.
+final_exam:
+  date: 2027-05-06
+  time: "8:00 to 10:00am"
+  topic: Final project presentations
+
+# Reading reflections. A reading creates its own reflection deadline, so there is
+# nothing to type per reading except the reading (see `readings` below).
+#
+# The syllabus (Course policies): reflections are due by 5pm the day before
+# class. The page works out the day from the class date, so a reading for a
+# Tuesday class shows "reflection due Mon 5:00pm".
+#
+# A reading on a guest speaker's day is the one exception. It gets no reflection
+# deadline and no "Submit reflection" link, because the speaker questions are the
+# one thing students send that day. The rule comes from the COMP 440 site, and
+# the instructor has not yet confirmed it for this course. The build prints how
+# many readings it applies to.
+#
+# There is no submission form yet. Until `form_url` is set, each reading shows
+# its "Submit reflection" link as TBD.
+reflections:
+  due: { days_before: 1, time: "5:00pm" }
+  # form_url: "..."
+
+# Guest speakers. A meeting marked `speaker:` gets these items placed for it, so
+# a speaker deadline is never typed on a row.
+#
+# THE SYLLABUS GIVES TWO ANSWERS for when speaker questions are due. Course
+# policies says "Reading and speaker reflections are due by 5pm the day before
+# class". Class structure says students send questions "by 8:00 AM". This block
+# follows Course policies, the section that states the deadlines. To use the
+# other answer, change the two lines below to `when: visit_day` and
+# `time: "8:00am"`.
+#
+# `when` is one of:
+#   day_before      on the speaker's row, due the day before at `time`
+#   visit_day       on the speaker's row, due that day
+#   prior_meeting   on the class meeting before the visit, due that day
+# `day_before` needs `time`. With the other two, `time` is optional: without it
+# the item is due before class, like the rest of the Due column.
+#
+# Add `url:` to the item, with the form's /viewform link, when the form exists.
+# Until then the page shows "Submit questions" as TBD.
+speaker_due:
+  when: day_before
+  time: "5:00pm"
+  items:
+    - { label: Speaker questions due }
+
+# The units of the course, in order, from the syllabus's Schedule table. A meeting
+# starts a unit with `unit: <id>`, and the unit runs until another one starts.
+# The page works out each unit's weeks from its meetings.
+units:
+  - id: what-ai-is
+    title: "What AI is, and a short history of AI"
+    impact: bias
+  - id: using-ai-well
+    title: "Using AI well, and when not to"
+    impact: jobs and work
+  - id: how-models-learn
+    title: "How models learn from data and from people, including alignment"
+    impact: data labor and copyright
+  - id: agents
+    title: Agents
+    impact: safety and regulation
+  - id: impacts
+    title: "Impacts, centered on the environment"
+  - id: final-project
+    title: Final project work and presentations
+
+# Assignments. `unit` puts the assignment on that unit's heading. The syllabus
+# gives no dates yet, so each one shows "dates TBD" there. When the dates exist,
+# add them here and nowhere else:
+#
+#   launch: 2027-02-02
+#   due: 2027-02-11
+#   url: "https://..."
+#
+# `launch` is the class where it is handed out, and that class then lists
+# "A1: Teachable Machine (assigned)" under Materials. `due` adds "A1 due" to that
+# class's Due column. `url` links the instructions, once students can open them.
+# The dates above are made up.
+# Both dates must be class meetings, or the build stops. An assignment handed in
+# in stages lists them under `parts:` (each with `label` and `due`) in place of `due`.
+#
+# A deadline on a weekday with no class says so with `off_grid: true`, here and
+# under `milestones` and `other_due`. Without the flag such a date stops the
+# build, so a mistyped date cannot pass as an intended one. No class meets that
+# day, so "before class" says nothing there, and the deadline needs a time of its
+# own:
+#
+#   due: 2027-02-12
+#   off_grid: true
+#   time: "5:00pm"
+#
+# The page shows it on the class before it, with its own day and time. The day
+# may be any weekday from the first class to the day before the finals period.
+assignments:
+  - id: a1
+    title: "A1: Teachable Machine"
+    unit: what-ai-is
+  - id: a2
+    title: "A2: Your own guide to using AI well"
+    unit: using-ai-well
+  - id: a3
+    title: "A3: Two constitutions"
+    unit: how-models-learn
+  - id: a4
+    title: "A4: Your own agent"
+    unit: agents
+  - id: a5
+    title: "A5: Your AI footprint"
+    unit: impacts
+
+# One entry per assigned reading. `date` is the class that discusses it, and it
+# must be a class meeting. None is assigned yet. The shape, with a made-up date:
+#
+#   - date: 2027-02-02
+#     cite: 'Author, "Title"'
+#     url: "https://..."
+#     label: article
+#
+# `label` is optional and names the link, which says "reading" without it. A
+# reading on a guest speaker's day gets no reflection deadline: see the comment
+# on `reflections` above.
+readings: []
+
+# Final project milestones. The syllabus names them (getting started (FP0), a
+# proposal, a check-in, a presentation, final materials) and gives no dates yet.
+# The shape, with made-up dates. A date in finals week says `finals: true`, and
+# on a day other than the exam day it also needs a time of its own:
+#
+#   - { date: 2027-04-13, label: "Final project FP0 (getting started) due" }
+#   - { date: 2027-05-08, label: "Final project materials due", finals: true, time: "5:00pm" }
+milestones: []
+
+# A form or survey with a due date. The page labels each one "Form". The shape,
+# with a made-up date:
+#
+#   - { date: 2027-01-28, label: Beginning-of-semester survey, url: "..." }
+other_due: []
+
+# The 28 slots, in order. An entry with an empty `topic:` shows as "Topic TBD".
+# The syllabus gives a topic for each unit and none for each class, so every
+# topic is empty for now.
+#
+#   topic: Words for what happens in class
+#   note: A one-off fact about that day, such as a room change
+#   speaker: true
+#   materials:
+#     - { text: Slides, url: "https://..." }
+#     - { text: Worksheet, tbd: true }
+#
+# `speaker: true` marks a guest speaker to be named, and `speaker: Their Name`
+# names them. A material has `url:` once students can open it and `tbd: true`
+# until then, never both. A day with no class is written `- break: Reason`, in
+# place of everything else, and keeps its `unit:` line if it has one.
+meetings:
+  - unit: what-ai-is
+    topic:
+  - topic:
+  - topic:
+  - topic:
+
+  - unit: using-ai-well
+    topic:
+  - topic:
+
+  - unit: how-models-learn
+    topic:
+  - topic:
+  - topic:
+  - topic:
+  - topic:
+  - topic:
+
+  - unit: agents
+    topic:
+  - topic:
+  - break: Spring break
+  - break: Spring break
+  - topic:
+  - topic:
+
+  - unit: impacts
+    topic:
+  - topic:
+  - topic:
+  - topic:
+
+  - unit: final-project
+    topic:
+  - topic:
+  - topic:
+  - topic:
+  - topic:
+  - topic:
