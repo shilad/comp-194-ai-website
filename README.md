@@ -41,8 +41,8 @@ Run `python3 build.py --list` to see which entry falls on which date.
 Each deadline is typed once, in one place. Each due time is stated once too, in one of three
 blocks. Assignments, activities and milestones are due before class (`calendar.due_time`). Reading
 reflections are due at 5:00pm the day before class (`reflections.due`). Speaker questions follow
-`speaker_due`, which is set to 5:00pm the day before the visit. The syllabus also gives 8:00 AM
-for speaker questions, and the instructor has not settled which one holds.
+`speaker_due`, which is set to 5:00pm the day before the visit. The instructor settled that time
+on Dec 20, 2026.
 
 Two habits keep YAML from changing what you typed. Put text in quotes when it holds a colon or a
 `#`, as in `topic: "Lab #1: image classifiers"`. Put a comment on a line of its own.

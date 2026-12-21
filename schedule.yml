@@ -84,12 +84,11 @@ reflections:
 # Guest speakers. A meeting marked `speaker:` gets these items placed for it, so
 # a speaker deadline is never typed on a row.
 #
-# THE SYLLABUS GIVES TWO ANSWERS for when speaker questions are due. Course
-# policies says "Reading and speaker reflections are due by 5pm the day before
-# class". Class structure says students send questions "by 8:00 AM". This block
-# follows Course policies, the section that states the deadlines. To use the
-# other answer, change the two lines below to `when: visit_day` and
-# `time: "8:00am"`.
+# Speaker questions are due at 5:00pm the day before the speaker's class. The
+# instructor settled this on Dec 20, 2026. The syllabus's Course policies section
+# says the same: "Reading and speaker reflections are due by 5pm the day before
+# class". On that day its Class structure section still said "by 8:00 AM". Follow
+# the instructor, and do not switch this block to 8:00 AM.
 #
 # `when` is one of:
 #   day_before      on the speaker's row, due the day before at `time`
