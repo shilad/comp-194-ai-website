@@ -4,8 +4,8 @@ This repository holds the source for the course site of COMP 194, AI Foundations
 College. The site is one page. It shows the Spring 2027 schedule week by week: each class, what is
 due, and the links students need.
 
-The site is not published yet. The workflow in this repository builds the page and checks the
-schedule. It does not put the page on the web.
+The site is published at <https://shilad.github.io/comp-194-ai-website/>. The workflow in this
+repository builds the page, checks the schedule, and publishes what is on `main`.
 
 ## Changing the schedule
 
@@ -94,13 +94,23 @@ The build writes `_site/index.html`. Open that file in a browser. `_site/` is bu
 not committed and never edited by hand.
 
 Every push to `main` and every pull request runs the same build on GitHub, so a pull request shows
-a failed check when its schedule does not build.
+a failed check when its schedule does not build. After the build, a push to `main` publishes the
+page.
 
 ## Publishing
 
-Publishing is not set up. When the instructor decides to publish, two changes are needed. GitHub
-Pages is turned on in the repository settings, and a deploy job is added to
-`.github/workflows/build.yml`. The workflow of the COMP 440 site, linked below, shows that job.
+The page is published with GitHub Pages at <https://shilad.github.io/comp-194-ai-website/>, since
+Dec 21, 2026. Two things make that work.
+
+- In the repository's settings, under Pages, the source is "GitHub Actions".
+- The `deploy` job in `.github/workflows/build.yml` runs after the build on every push to `main`
+  and puts `_site/` on the web.
+
+A pull request only builds, so nothing is published before a merge. When the schedule does not
+build, nothing is published, and the page stays as it was. The page usually changes within a few
+minutes of a merge. To publish again without a change, start the workflow by hand on `main`, from
+the repository's Actions tab. To take the page off the web, unpublish the site in the repository's
+Pages settings.
 
 ## Where the design comes from
 

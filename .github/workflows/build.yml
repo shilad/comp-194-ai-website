@@ -1,4 +1,4 @@
-name: Build the course site
+name: Build and publish the course site
 
 on:
   push:
@@ -19,8 +19,33 @@ jobs:
           python-version: "3.12"
       - run: pip install pyyaml
       # Stops the run when the schedule contradicts itself, on pull requests
-      # too, before anything is merged.
-      #
-      # This workflow only builds. The site is not published: nothing here
-      # puts the page on the web. See "Publishing" in README.md.
+      # too, before anything is merged. A schedule that does not build is
+      # never published.
       - run: python3 build.py
+      # Only `main` is published. A pull request, and a run started by hand on
+      # another branch, stop here after the build.
+      - uses: actions/upload-pages-artifact@v3
+        if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+        with:
+          path: _site
+
+  # Puts the page that the build job wrote on the web, with GitHub Pages. The
+  # repository's Pages setting must have "GitHub Actions" as its source. See
+  # "Publishing" in README.md.
+  deploy:
+    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
+    # One deployment at a time. A newer one waits for the one in progress.
+    concurrency:
+      group: pages
+      cancel-in-progress: false
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v4
