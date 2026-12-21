@@ -72,9 +72,9 @@ Three blocks state course policy. Change them only when the syllabus changes.
 - `calendar.due_time` is "before class". Assignments, activities and milestones are due before
   class on the due date.
 - `reflections.due` is 5:00pm the day before class.
-- `speaker_due` places "Speaker questions due" on each speaker's class. The syllabus gives two
-  times for it: 5:00pm the day before class, and 8:00 AM. The block follows the first, and its
-  comment says how to switch. The instructor has not settled this.
+- `speaker_due` places "Speaker questions due" on each speaker's class, at 5:00pm the day before
+  class. The instructor settled this time on Dec 20, 2026. On that day the syllabus still said
+  8:00 AM in one place. Follow the instructor.
 
 One rule does not come from the syllabus. A reading on a speaker's day gets no reflection deadline
 and no "Submit reflection" link, because the speaker questions are the one thing students send
