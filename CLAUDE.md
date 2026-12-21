@@ -3,14 +3,15 @@
 The course site for COMP 194 (AI Foundations, Macalester College), Spring 2027. Instructor: Shilad
 Sen. The site is one page, the week-by-week schedule. `build.py` builds it from `schedule.yml`.
 
-## State as of Dec 19, 2026
+## State as of Dec 21, 2026
 
-**The site is not published.** `.github/workflows/build.yml` builds the page and checks the
-schedule. It deploys nothing. Do not turn on GitHub Pages or add a deploy job until the instructor
-says so.
+**The site is published** at <https://shilad.github.io/comp-194-ai-website/>. The instructor asked
+for that on Dec 21, 2026, and he called the page a draft. `.github/workflows/build.yml` builds the
+page and checks the schedule on every push and every pull request. On a push to `main` it also
+publishes the page. What is merged to `main` is what students see, usually within a few minutes.
+On Dec 21, 2026 the syllabus did not give students the address yet: it said "link TBD".
 
-**This repository is public.** Anyone can read what is pushed here, whether or not the site is
-published.
+**This repository is public.** Anyone can read what is pushed here, on any branch.
 
 The schedule holds what the draft syllabus of Dec 18, 2026 settles: the term's dates, six
 units with their weeks and assignments, and the final exam slot. Every class topic is TBD.
@@ -36,7 +37,8 @@ session in `shilad/comp-194-ai-main`, where this repository is mounted as `websi
 ## Changing the schedule
 
 Edit `schedule.yml`, then run `python3 build.py` before every push. `_site/` is build output:
-never edit it and never commit it. `README.md` lists the common changes.
+never edit it and never commit it. `README.md` lists the common changes. A merge to `main`
+publishes the page, so open the page after a merge and read the rows you changed.
 `python3 build.py --list` shows which entry of `meetings` falls on which date.
 
 Work from the YAML you want, and check each fact against its source before it ships. The source
