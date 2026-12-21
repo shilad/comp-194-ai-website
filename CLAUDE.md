@@ -12,8 +12,12 @@ says so.
 **This repository is public.** Anyone can read what is pushed here, whether or not the site is
 published.
 
-The schedule holds only what the draft syllabus of Dec 18, 2026 settles: the term's dates, six
+The schedule holds what the draft syllabus of Dec 18, 2026 settles: the term's dates, six
 units with their weeks and assignments, and the final exam slot. Every class topic is TBD.
+
+One entry comes from the instructor and is not in the syllabus yet. On Dec 21, 2026 he said
+that class does not meet during MSCS Capstone Days, and that students attend two capstone
+presentations. The schedule shows Thu Mar 4, 2027 as a day with no class.
 
 ## Who decides what
 
@@ -73,8 +77,8 @@ Three blocks state course policy. Change them only when the syllabus changes.
   class on the due date.
 - `reflections.due` is 5:00pm the day before class.
 - `speaker_due` places "Speaker questions due" on each speaker's class, at 5:00pm the day before
-  class. The instructor settled this time on Dec 20, 2026. On that day the syllabus still said
-  8:00 AM in one place. Follow the instructor.
+  class. The instructor settled this time on Dec 20, 2026. On Dec 21 he changed the one line of
+  the syllabus that still said 8:00 AM, so the syllabus now gives this time in both places.
 
 One rule does not come from the syllabus. A reading on a speaker's day gets no reflection deadline
 and no "Submit reflection" link, because the speaker questions are the one thing students send
@@ -84,6 +88,10 @@ this course, and the build prints how many readings it applies to.
 The calendar comes from the syllabus and from the registrar's pages, which `schedule.yml` links.
 Classes meet Tuesday and Thursday from Jan 26 to Apr 29, 2027. Spring break is Mar 13 to 21. The
 final exam slot is Thu May 6, 8:00 to 10:00am.
+
+MSCS Capstone Days are Thu Mar 4 and Fri Mar 5, 2027. Those dates come from the instructor's
+calendar. The department's page gave no dates for 2027 when it was read on Dec 21, 2026. Class
+does not meet on Thu Mar 4, which leaves 25 class meetings.
 
 ## Build
 

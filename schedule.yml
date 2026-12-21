@@ -8,9 +8,11 @@
 #
 # To see which entry falls on which date, run:  python3 build.py --list
 #
-# Everything here comes from the draft syllabus of Dec 18, 2026. What the
-# syllabus does not settle is left out or left empty, and the page shows it as
-# TBD. Do not fill a gap with a guess: students act on this page.
+# Everything here comes from the draft syllabus of Dec 18, 2026, with one
+# exception: the instructor gave the Capstone Days entry in `meetings` on
+# Dec 21, 2026. What the syllabus does not settle is left out or left empty,
+# and the page shows it as TBD. Do not fill a gap with a guess: students act
+# on this page.
 #
 # Two habits keep YAML from changing what you typed. Put text in quotes when it
 # holds a colon or a `#`, as in  topic: "Lab #1: image classifiers".  And put a
@@ -85,10 +87,11 @@ reflections:
 # a speaker deadline is never typed on a row.
 #
 # Speaker questions are due at 5:00pm the day before the speaker's class. The
-# instructor settled this on Dec 20, 2026. The syllabus's Course policies section
-# says the same: "Reading and speaker reflections are due by 5pm the day before
-# class". On that day its Class structure section still said "by 8:00 AM". Follow
-# the instructor, and do not switch this block to 8:00 AM.
+# instructor settled this on Dec 20, 2026, and the syllabus says it in two
+# places. Course policies: "Reading and speaker reflections are due by 5pm the
+# day before class". Class structure: students send questions "by 5 pm the day
+# before the visit". That second line said "by 8:00 AM" until the instructor
+# changed it on Dec 21, 2026.
 #
 # `when` is one of:
 #   day_before      on the speaker's row, due the day before at `time`
@@ -230,7 +233,15 @@ meetings:
   - topic:
   - topic:
   - topic:
-  - topic:
+  # Thu Mar 4: MSCS Capstone Days. The instructor said on Dec 21, 2026 that
+  # class does not meet and that students attend two capstone presentations.
+  # The two days are Thu Mar 4 and Fri Mar 5, 2027, from the instructor's
+  # calendar. The department's page describes the event and gave no dates for
+  # 2027 when it was read on Dec 21, 2026
+  # (https://www.macalester.edu/mscs/majorsminors/mscs-capstone-experience/).
+  # The syllabus does not mention the days yet. If the department moves them,
+  # put `- topic:` back here and mark the new day.
+  - break: "MSCS Capstone Days, Thursday and Friday. No class. Attend two capstone presentations."
 
   - unit: agents
     topic:
